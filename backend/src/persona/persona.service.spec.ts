@@ -1,7 +1,7 @@
+import { jest, describe, beforeEach, it, expect } from '@jest/globals';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { vi } from 'vitest';
 import { CreatePersonaDto } from './dto/create-persona.dto.js';
 import { UpdatePersonaDto } from './dto/update-persona.dto.js';
 import { Persona } from './entities/persona.entity.js';
@@ -11,25 +11,25 @@ describe('PersonaService', () => {
   let service: PersonaService;
 
   const mockPersona: Persona = {
-    id_persona: '11111111-1111-4111-8111-111111111111',
+    id_persona: '550e8400-e29b-41d4-a716-446655440000',
     nombres: 'Ana',
     apellidos: 'Perez',
-    identificacion: '0102030405',
+    identificacion: '1720856433',
     correo: 'ana.perez@example.com',
     telefono: '0991234567',
     estado: true,
   };
 
   const mockRepository = {
-    findOne: vi.fn(),
-    find: vi.fn(),
-    create: vi.fn(),
-    save: vi.fn(),
-    remove: vi.fn(),
+    findOne: jest.fn<any>(),
+    find: jest.fn<any>(),
+    create: jest.fn<any>(),
+    save: jest.fn<any>(),
+    remove: jest.fn<any>(),
   };
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -45,15 +45,14 @@ describe('PersonaService', () => {
   });
 
   describe('create', () => {
-    it('debe crear y guardar una persona cuando la identificacion no existe', async () => {
+    it('C01: crea y guarda una persona cuando la identificacion no existe', async () => {
       const dto: CreatePersonaDto = {
         nombres: 'Ana',
         apellidos: 'Perez',
-        identificacion: '0102030405',
+        identificacion: '1720856433',
         correo: 'ana.perez@example.com',
         telefono: '0991234567',
       };
-
       mockRepository.findOne.mockResolvedValue(null);
       mockRepository.create.mockReturnValue(mockPersona);
       mockRepository.save.mockResolvedValue(mockPersona);
@@ -68,34 +67,51 @@ describe('PersonaService', () => {
       expect(result).toEqual(mockPersona);
     });
 
-    it('debe lanzar ConflictException si la identificacion ya existe', async () => {
+    it('C02: lanza ConflictException si la identificacion ya existe', async () => {
       const dto: CreatePersonaDto = {
         nombres: 'Ana',
         apellidos: 'Perez',
-        identificacion: '0102030405',
+        identificacion: '1720856433',
         correo: 'ana.perez@example.com',
       };
-
       mockRepository.findOne.mockResolvedValue(mockPersona);
 
       await expect(service.create(dto)).rejects.toThrow(ConflictException);
+      expect(mockRepository.create).not.toHaveBeenCalled();
       expect(mockRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('C03: propaga el error si falla el guardado en base de datos', async () => {
+      const dto: CreatePersonaDto = {
+        nombres: 'Ana',
+        apellidos: 'Perez',
+        identificacion: '1720856433',
+        correo: 'ana.perez@example.com',
+      };
+      mockRepository.findOne.mockResolvedValue(null);
+      mockRepository.create.mockReturnValue(mockPersona);
+      mockRepository.save.mockRejectedValue(new Error('Database error'));
+
+      await expect(service.create(dto)).rejects.toThrow('Database error');
+      expect(mockRepository.create).toHaveBeenCalledWith(dto);
+      expect(mockRepository.save).toHaveBeenCalledWith(mockPersona);
     });
   });
 
   describe('findAll', () => {
-    it('debe retornar el listado de personas', async () => {
-      mockRepository.find.mockResolvedValue([mockPersona]);
+    it('C04: retorna el listado completo de personas', async () => {
+      const personas = [mockPersona];
+      mockRepository.find.mockResolvedValue(personas);
 
       const result = await service.findAll();
 
       expect(mockRepository.find).toHaveBeenCalledTimes(1);
-      expect(result).toEqual([mockPersona]);
+      expect(result).toEqual(personas);
     });
   });
 
   describe('findOne', () => {
-    it('debe retornar una persona por su id_persona', async () => {
+    it('C05: retorna una persona existente por su id_persona', async () => {
       mockRepository.findOne.mockResolvedValue(mockPersona);
 
       const result = await service.findOne(mockPersona.id_persona);
@@ -106,49 +122,60 @@ describe('PersonaService', () => {
       expect(result).toEqual(mockPersona);
     });
 
-    it('debe lanzar NotFoundException si la persona no existe', async () => {
+    it('C06: rechaza un ID que no existe con NotFoundException', async () => {
       mockRepository.findOne.mockResolvedValue(null);
 
       await expect(service.findOne(mockPersona.id_persona)).rejects.toThrow(
         NotFoundException,
       );
+      expect(mockRepository.findOne).toHaveBeenCalledWith({
+        where: { id_persona: mockPersona.id_persona },
+      });
     });
   });
 
   describe('update', () => {
-    it('debe actualizar los datos de una persona existente', async () => {
+    it('C07: actualiza los datos de una persona existente', async () => {
       const dto: UpdatePersonaDto = { telefono: '0987654321' };
+      const existingPersona = { ...mockPersona };
       const updatedPersona = { ...mockPersona, ...dto };
-
-      mockRepository.findOne.mockResolvedValue({ ...mockPersona });
+      mockRepository.findOne.mockResolvedValue(existingPersona);
       mockRepository.save.mockResolvedValue(updatedPersona);
 
       const result = await service.update(mockPersona.id_persona, dto);
 
+      expect(mockRepository.findOne).toHaveBeenCalledWith({
+        where: { id_persona: mockPersona.id_persona },
+      });
       expect(mockRepository.save).toHaveBeenCalledWith(updatedPersona);
       expect(result.telefono).toBe('0987654321');
     });
 
-    it('debe lanzar NotFoundException al actualizar una persona inexistente', async () => {
+    it('C08: lanza NotFoundException al actualizar una persona inexistente', async () => {
+      const dto: UpdatePersonaDto = { telefono: '0987654321' };
       mockRepository.findOne.mockResolvedValue(null);
 
-      await expect(
-        service.update(mockPersona.id_persona, { telefono: '0987654321' }),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.update(mockPersona.id_persona, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockRepository.save).not.toHaveBeenCalled();
     });
   });
 
   describe('remove', () => {
-    it('debe eliminar una persona existente', async () => {
+    it('C09: elimina una persona existente', async () => {
       mockRepository.findOne.mockResolvedValue(mockPersona);
       mockRepository.remove.mockResolvedValue(mockPersona);
 
       await service.remove(mockPersona.id_persona);
 
+      expect(mockRepository.findOne).toHaveBeenCalledWith({
+        where: { id_persona: mockPersona.id_persona },
+      });
       expect(mockRepository.remove).toHaveBeenCalledWith(mockPersona);
     });
 
-    it('debe lanzar NotFoundException al eliminar una persona inexistente', async () => {
+    it('C10: lanza NotFoundException al eliminar una persona inexistente', async () => {
       mockRepository.findOne.mockResolvedValue(null);
 
       await expect(service.remove(mockPersona.id_persona)).rejects.toThrow(
