@@ -23,7 +23,11 @@ jobs:
           cache: 'npm'
           cache-dependency-path: 'backend/package-lock.json'
       - name: Instalar dependencias
-        run: npm ci
+        env:
+          NODE_OPTIONS: --dns-result-order=ipv4first
+        run: npm ci --no-audit --no-fund --prefer-offline --fetch-retries=5 --fetch-timeout=60000
+      - name: Análisis estático (ESLint)
+        run: npm run lint
       - name: Pruebas Jest y cobertura de PersonaService
         run: npm test -- --runInBand --coverage --collectCoverageFrom=src/persona/persona.service.ts
       - name: Compilar backend NestJS
