@@ -21,11 +21,11 @@ describe('PersonaService', () => {
   };
 
   const mockRepository = {
-    findOne: jest.fn<any>(),
-    find: jest.fn<any>(),
-    create: jest.fn<any>(),
-    save: jest.fn<any>(),
-    remove: jest.fn<any>(),
+    findOne: jest.fn<() => Promise<Persona | null>>(),
+    find: jest.fn<() => Promise<Persona[]>>(),
+    create: jest.fn<(dto: CreatePersonaDto) => Persona>(),
+    save: jest.fn<(persona: Persona) => Promise<Persona>>(),
+    remove: jest.fn<(persona: Persona) => Promise<Persona>>(),
   };
 
   beforeEach(async () => {
