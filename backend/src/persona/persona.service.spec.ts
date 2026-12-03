@@ -106,7 +106,7 @@ describe('PersonaService', () => {
       const result = await service.findAll();
 
       expect(mockRepository.find).toHaveBeenCalledTimes(1);
-      expect(result).toEqual([]);
+      expect(result).toEqual(personas);
     });
   });
 
