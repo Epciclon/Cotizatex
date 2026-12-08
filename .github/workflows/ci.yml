@@ -47,13 +47,13 @@ jobs:
       run:
         working-directory: backend
     env:
-      DB_TEST_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+      DB_TEST_PASSWORD: ${{ secrets.DB_TEST_PASSWORD || 'biblioteca_test_pass' }}
     services:
       postgres:
         image: postgres:17
         env:
           POSTGRES_USER: biblioteca_test
-          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD || 'biblioteca_test_pass' }}
           POSTGRES_DB: biblioteca_test_db
         ports:
           - 5435:5432
