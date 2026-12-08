@@ -28,8 +28,8 @@ jobs:
         run: npm ci --no-audit --no-fund --prefer-offline --fetch-retries=5 --fetch-timeout=60000
       - name: Análisis estático (ESLint)
         run: npm run lint
-      - name: Pruebas unitarias y cobertura de PersonaService
-        run: npm run test:unit -- --coverage --collectCoverageFrom=src/persona/persona.service.ts
+      - name: Pruebas unitarias y cobertura de servicios
+        run: npm run test:unit -- --coverage --collectCoverageFrom='src/*/*.service.ts'
       - name: Compilar backend NestJS
         run: npm run build
       - name: Guardar reporte de cobertura
