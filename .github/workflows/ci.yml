@@ -79,7 +79,6 @@ jobs:
         run: npm run test:integration
 
   integrar-auth:
-    name: Integración HTTP con PostgreSQL (Lab 04)
     needs: validar-backend
     runs-on: ubuntu-latest
     defaults:
@@ -108,10 +107,10 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
-      - name: Configurar Node 22
+      - name: Configurar Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - name: Instalar dependencias exactas
